@@ -1,0 +1,124 @@
+// Seazone Mailer - schema do banco de dados
+// Banco padrão: SQLite (zero config). Para Postgres, troque o provider.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String     @id @default(cuid())
+  email         String     @unique
+  name          String
+  passwordHash  String
+  role          String     @default("admin") // admin | operator
+  createdAt     DateTime   @default(now())
+  campaigns     Campaign[]
+  sentLogs      EmailLog[]
+}
+
+model TemplateCategory {
+  id        String     @id @default(cuid())
+  name      String     @unique
+  color     String     @default("#2f6bff")
+  templates Template[]
+  createdAt DateTime   @default(now())
+}
+
+model Template {
+  id          String            @id @default(cuid())
+  name        String
+  subject     String
+  body        String            // HTML/texto com variáveis {{nome}}, {{cota}}, etc.
+  categoryId  String?
+  category    TemplateCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  active      Boolean           @default(true)
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+  campaigns   Campaign[]
+}
+
+model Investor {
+  id            String   @id @default(cuid())
+  name          String
+  email         String   @unique
+  phone         String?  // [DEPRECATED] use `telefone` (criptografado)
+  cpf           String?  // CRIPTOGRAFADO via src/lib/encryption.ts (AES-256-GCM)
+  telefone      String?  // CRIPTOGRAFADO via src/lib/encryption.ts
+  empreendimento String?
+  cota          String?
+  parcela       String?
+  valor         Float?
+  vencimento    DateTime?
+  status        String   @default("ativo") // ativo | inadimplente | quitado | distrato
+  tags          String?  // CSV simples de etiquetas
+  // === Integração Pipefy ===
+  source        String   @default("Manual") // Manual | Pipefy | CSV
+  pipefyCardId  String?  @unique // ID do card no Pipefy (se origem = Pipefy)
+  pipefyLabels  String?  // JSON array das etiquetas no Pipefy
+  pipefySyncedAt DateTime?
+  // === Auditoria ===
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  emailLogs     EmailLog[]
+
+  @@index([email])
+  @@index([status])
+  @@index([empreendimento])
+  @@index([source])
+}
+
+/**
+ * Configuração persistente da integração Pipefy.
+ * Singleton: sempre haverá no máximo 1 registro (id = "default").
+ */
+model PipefyConfig {
+  id              String   @id @default("default")
+  pipeId          String   // ex: "304519005"
+  selectedLabels  String   // JSON array de nomes de etiquetas
+  lastSyncAt      DateTime?
+  lastSyncResult  String?  // JSON com { found, imported, updated }
+  updatedAt       DateTime @updatedAt
+}
+
+model Campaign {
+  id           String     @id @default(cuid())
+  name         String
+  templateId   String
+  template     Template   @relation(fields: [templateId], references: [id])
+  createdById  String
+  createdBy    User       @relation(fields: [createdById], references: [id])
+  status       String     @default("rascunho") // rascunho | agendada | enviando | concluida | falha
+  scheduledAt  DateTime?
+  startedAt    DateTime?
+  finishedAt   DateTime?
+  totalCount   Int        @default(0)
+  sentCount    Int        @default(0)
+  failedCount  Int        @default(0)
+  filterJson   String?    // JSON dos filtros aplicados
+  createdAt    DateTime   @default(now())
+  emailLogs    EmailLog[]
+}
+
+model EmailLog {
+  id          String    @id @default(cuid())
+  campaignId  String?
+  campaign    Campaign? @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+  investorId  String?
+  investor    Investor? @relation(fields: [investorId], references: [id], onDelete: SetNull)
+  userId      String?
+  user        User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+  toEmail     String
+  subject     String
+  body        String
+  status      String    // enviado | falhou | pendente
+  errorMsg    String?
+  sentAt      DateTime  @default(now())
+
+  @@index([status])
+  @@index([sentAt])
+}

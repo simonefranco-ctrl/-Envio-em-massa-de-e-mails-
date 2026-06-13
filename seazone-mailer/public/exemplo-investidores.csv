@@ -1,0 +1,6 @@
+nome,email,telefone,empreendimento,cota,parcela,valor,vencimento,status
+Maria Aparecida Souza,maria.souza@exemplo.com.br,+55 48 99100-1234,Vistas de Anitá Estância,C-2001,15/60,2850.00,21/05/2026,inadimplente
+Carlos Augusto Mendes,carlos.mendes@exemplo.com.br,+55 48 99100-2345,Residencial Praia Brava,C-2002,08/60,3200.50,22/05/2026,ativo
+Patrícia Lima Costa,patricia.costa@exemplo.com.br,+55 48 99100-3456,Edifício Atlântico Norte,C-2003,30/60,2850.00,15/05/2026,inadimplente
+Roberto Alves Pinto,roberto.pinto@exemplo.com.br,+55 48 99100-4567,Resort Costa do Sol,C-2004,45/60,4100.00,20/05/2026,ativo
+Luciana Ferreira Dias,luciana.dias@exemplo.com.br,+55 48 99100-5678,Condomínio Mar Azul,C-2005,60/60,0,30/04/2026,quitado
